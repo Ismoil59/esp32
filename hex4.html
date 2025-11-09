@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esp 32 camera</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: white;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+
+        
+        .left-controls label {
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        input[type="text"] {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 100%;
+            max-width: 300px;
+        }
+        
+        .left-controls .btn {
+            margin-top: 10px;
+            margin-right: 10px;
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, #2196F3, #1976D2);
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
+        }
+        
+        .top-controls {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 1200px) {
+            .top-controls {
+                grid-template-columns: 1fr 300px;
+                gap: 15px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .top-controls {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .right-preview {
+                order: -1;
+            }
+        }
+        
+        .left-controls {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .right-preview {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .right-preview h3 {
+            margin: 0 0 15px 0;
+            text-align: center;
+            font-size: 1.2em;
+        }
+        
+        .right-preview img {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .images-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                gap: 8px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .main-content {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+                gap: 5px;
+            }
+        }
+        
+        .image-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 8px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease, z-index 0s;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .image-card:hover {
+            transform: scale(1.8);
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .image-card img {
+            width: 100%;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 5px;
+        }
+        
+        .image-card:hover img {
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .image-info {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 3px;
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .image-info strong {
+            display: block;
+            font-size: 9px;
+            margin-bottom: 2px;
+        }
+        
+        .image-info small {
+            display: block;
+            font-size: 8px;
+            opacity: 0.8;
+        }
+        
+        .image-card:hover .image-info {
+            font-size: 11px;
+        }
+        
+        .image-card:hover .image-info strong {
+            font-size: 11px;
+        }
+        
+        .image-card:hover .image-info small {
+            font-size: 9px;
+        }
+        
+        .analyze-btn {
+            background: linear-gradient(45deg, #9b59b6, #8e44ad);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 5px;
+            width: 100%;
+            transition: all 0.3s ease;
+            opacity: 0;
+        }
+        
+        .image-card:hover .analyze-btn {
+            opacity: 1;
+        }
+        
+        .analyze-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 3px 10px rgba(155, 89, 182, 0.4);
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Yangi rasmni aniqlash uchun flash animatsiyasi */
+        .image-card.new-image {
+            animation: newImageFlash 1s ease-out;
+        }
+        
+        @keyframes newImageFlash {
+            0% {
+                transform: scale(0.9);
+                box-shadow: 0 0 20px rgba(76, 175, 80, 0.8);
+            }
+            50% {
+                transform: scale(1.02);
+                box-shadow: 0 0 30px rgba(76, 175, 80, 0.6);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0px rgba(76, 175, 80, 0);
+            }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .left-controls,
+            .right-preview {
+                padding: 15px;
+            }
+            
+            .btn {
+                padding: 10px 25px;
+                font-size: 14px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+                margin-bottom: 15px;
+            }
+            
+            .icon {
+                font-size: 3em;
+            }
+            
+            .left-controls,
+            .right-preview {
+                padding: 12px;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+                width: 100%;
+                margin: 3px 0;
+            }
+            
+            input[type="text"] {
+                width: 100%;
+                max-width: 100%;
+            }
+            
+            .right-preview h3 {
+                font-size: 1em;
+            }
+            
+            .status {
+                font-size: 12px;
+                padding: 8px;
+            }
+            
+            .image-card {
+                padding: 6px;
+            }
+            
+            .image-card img {
+                height: 60px;
+            }
+            
+            .image-card:hover {
+                transform: scale(1.5);
+            }
+            
+            .image-info {
+                font-size: 9px;
+            }
+            
+            .image-info strong {
+                font-size: 8px;
+            }
+            
+            .image-info small {
+                font-size: 7px;
+            }
+            
+            .right-preview img {
+                max-height: 200px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 5px;
+            }
+            
+            .container {
+                padding: 5px;
+            }
+            
+            h1 {
+                font-size: 1.5em;
+                margin-bottom: 10px;
+            }
+            
+            .icon {
+                font-size: 2.5em;
+                margin-bottom: 10px;
+            }
+            
+            .left-controls,
+            .right-preview {
+                padding: 10px;
+                border-radius: 10px;
+            }
+            
+            .btn {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+            
+            .image-card:hover {
+                transform: scale(1.3);
+            }
+            
+            .right-preview img {
+                max-height: 150px;
+            }
+        }
+        
+        @media (max-width: 320px) {
+            h1 {
+                font-size: 1.3em;
+            }
+            
+            .icon {
+                font-size: 2em;
+            }
+            
+            .image-card:hover {
+                transform: scale(1.2);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="icon">📡</div>
+            <h1>Esp 32 camera</h1>
+          
+        </div>
+        
+        <div class="top-controls">
+            <div class="left-controls">
+                <label>
+                    IP Manzil: 
+                    <input type="text" id="ipAddress" placeholder="IP manzil avtomatik aniqlanadi..." style="width: 200px;">
+                    <button class="btn btn-secondary" onclick="detectHotspot()" style="margin-left: 10px; padding: 8px 15px; font-size: 12px;">🔍 IP Aniqlash</button>
+                </label>
+                <button class="btn btn-secondary" onclick="startAutoFetch()">▶️ Boshlash</button>
+                <button class="btn btn-secondary" onclick="stopAutoFetch()">⏸️ To'xtatish</button>
+                <button class="btn" onclick="clearAllImages()" style="background: linear-gradient(45deg, #f44336, #d32f2f);">🗑️ Rasmlarni Tozalash</button>
+                <div class="status" id="status"></div>
+            </div>
+            <div class="right-preview">
+                <h3>📸 So'nggi Rasm</h3>
+                <div id="latestImage">Rasm kelishi kutilmoqda...</div>
+            </div>
+        </div>
+        
+        <div class="images-container">
+            <div class="main-content" id="mainContent">
+                <!-- Barcha rasmlar bu yerda ko'rinadi -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_URL = 'http://localhost:8000'; // Python server URL
+        let autoFetchInterval = null; // Avtomatik olish intervali
+        
+        // Sahifa yuklanganda IP ni avtomatik aniqlash
+        window.addEventListener('load', function() {
+            console.log('Sahifa yuklandi, kompyuter hotspot IP aniqlash boshlanmoqda...');
+            setTimeout(detectHotspot, 1000); // 1 soniya kutib, keyin boshlash
+        });
+        
+        // IP manzilni avtomatik aniqlash
+        async function autoDetectIP() {
+            const statusDiv = document.getElementById('status');
+            const ipInput = document.getElementById('ipAddress');
+            
+            if (!statusDiv || !ipInput) {
+                console.error('Status div yoki IP input topilmadi!');
+                return false;
+            }
+            
+            statusDiv.innerHTML = '<div class="loading"></div> IP manzil aniqlanmoqda...';
+            
+            try {
+                console.log('IP aniqlash boshlanmoqda...');
+                console.log('API_URL:', API_URL);
+                
+                // Server endpoint orqali IP ni aniqlash
+                const response = await fetch(`${API_URL}/detect-ip`);
+                console.log('Server response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('Server data:', data);
+                
+                if (data.success && data.recommended_ip) {
+                    const recommendedIP = data.recommended_ip;
+                    ipInput.value = recommendedIP;
+                    statusDiv.innerHTML = `<span style="color: #4CAF50;">✅ IP aniqlandi: ${recommendedIP}</span>`;
+                    console.log('IP muvaffaqiyatli aniqlandi:', recommendedIP);
+                    return true;
+                } else {
+                    statusDiv.innerHTML = '<span style="color: #ff6b6b;">❌ Server dan IP ma\'lumoti kelmadi</span>';
+                    console.log('Server dan IP ma\'lumoti kelmadi:', data);
+                }
+            } catch (error) {
+                console.error('IP aniqlashda xatolik:', error);
+                statusDiv.innerHTML = `<span style="color: #ff6b6b;">❌ Xatolik: ${error.message}</span>`;
+            }
+
+            // Fallback: WebRTC orqali local IP yoki standart IP
+            try {
+                const localIp = await getLocalIP();
+                if (localIp) {
+                    ipInput.value = localIp;
+                    statusDiv.innerHTML = `<span style="color: #ff9800;">⚠️ WebRTC orqali IP: ${localIp}</span>`;
+                    return true;
+                }
+            } catch (e) {
+                // ignore
+            }
+
+            // Oxirgi chora sifatida standart IP
+            ipInput.value = '192.168.137.1';
+            statusDiv.innerHTML = '<span style="color: #ff9800;">⚠️ Standart IP: 192.168.137.1</span>';
+            return false;
+        }
+        
+        // Kompyuter hotspot qurilmalarini aniqlash (ARP jadvali orqali)
+        async function detectHotspot() {
+            const statusDiv = document.getElementById('status');
+            const ipInput = document.getElementById('ipAddress');
+            
+            if (!statusDiv || !ipInput) {
+                console.error('Status div yoki IP input topilmadi!');
+                return;
+            }
+            
+            statusDiv.innerHTML = '<div class="loading"></div> ARP jadvali orqali hotspot qurilmalari qidirilmoqda...';
+            
+            try {
+                console.log('Kompyuter hotspot IP aniqlash boshlanmoqda (ARP jadvali)...');
+                
+                // Server endpoint orqali kompyuter hotspot ni aniqlash
+                const response = await fetch(`${API_URL}/detect-hotspot`);
+                console.log('Hotspot response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('Hotspot data:', data);
+                
+                if (data.success && data.hotspot_devices && data.hotspot_devices.length > 0) {
+                    const recommendedIP = data.recommended_hotspot_ip;
+                    ipInput.value = recommendedIP;
+                    
+                    // Topilgan qurilmalar sonini ko'rsatish
+                    const deviceCount = data.hotspot_devices.length;
+                    statusDiv.innerHTML = `<span style="color: #4CAF50;">✅ IP aniqlandi: ${recommendedIP} (${deviceCount} qurilma topildi)</span>`;
+                    console.log('Kompyuter hotspot IP muvaffaqiyatli aniqlandi:', recommendedIP);
+                    console.log('Topilgan qurilmalar:', data.hotspot_devices);
+                } else {
+                    statusDiv.innerHTML = '<span style="color: #ff6b6b;">❌ Hotspot qurilmalari topilmadi. Qo\'shimcha usul sinab ko\'rilmoqda...</span>';
+                    console.log('Hotspot qurilmalari topilmadi:', data);
+                    await autoDetectIP();
+                }
+            } catch (error) {
+                console.error('Kompyuter hotspot aniqlashda xatolik:', error);
+                statusDiv.innerHTML = `<span style="color: #ff6b6b;">❌ Xatolik: ${error.message}</span>`;
+                const ok = await autoDetectIP();
+                if (!ok) {
+                    ipInput.value = '192.168.137.1';
+                    statusDiv.innerHTML = '<span style="color: #ff9800;">⚠️ Standart IP: 192.168.137.1</span>';
+                }
+            }
+        }
+        
+        // WebRTC orqali local IP ni olish
+        function getLocalIP() {
+            return new Promise((resolve) => {
+                const pc = new RTCPeerConnection({
+                    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+                });
+                
+                pc.createDataChannel('');
+                pc.createOffer().then(offer => pc.setLocalDescription(offer));
+                
+                pc.onicecandidate = (ice) => {
+                    if (ice && ice.candidate && ice.candidate.candidate) {
+                        const candidate = ice.candidate.candidate;
+                        const ipMatch = candidate.match(/([0-9]{1,3}(\.[0-9]{1,3}){3})/);
+                        if (ipMatch) {
+                            const ip = ipMatch[1];
+                            if (ip.startsWith('192.168.') || ip.startsWith('10.') || ip.startsWith('172.')) {
+                                pc.close();
+                                resolve(ip);
+                            }
+                        }
+                    }
+                };
+                
+                setTimeout(() => {
+                    pc.close();
+                    resolve(null);
+                }, 3000);
+            });
+        }
+        
+        // IP ulanishini sinab ko'rish (AbortController bilan timeout)
+        async function testIPConnection(ip) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 2000);
+            try {
+                // no-cors rejimi CORS xatolarining oldini oladi, javob tafsilotlari o'qilmaydi
+                await fetch(`http://${ip}/photo.jpg`, {
+                    method: 'HEAD',
+                    mode: 'no-cors',
+                    signal: controller.signal
+                });
+                return true;
+            } catch (error) {
+                return false;
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
+        
+        // Rasm olish
+        async function fetchImage() {
+            const ipAddress = document.getElementById('ipAddress').value;
+            const statusDiv = document.getElementById('status');
+            
+            if (!ipAddress) {
+                statusDiv.innerHTML = '<span style="color: #ff6b6b;">❌ IP manzil kiritilmagan</span>';
+                return;
+            }
+            
+            try {
+                statusDiv.innerHTML = '<div class="loading"></div> Rasm olinmoqda...';
+                
+                // Python serverga so'rov yuborish
+                const response = await fetch(`${API_URL}/fetch-image`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        ip_address: ipAddress
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    statusDiv.innerHTML = `✅ ${data.message}`;
+                    // Rasmlarni yangilash
+                    loadSavedImages();
+                } else {
+                    statusDiv.innerHTML = `<span style="color: #ff6b6b;">❌ ${data.message}</span>`;
+                }
+            } catch (error) {
+                console.error('Xatolik:', error);
+                statusDiv.innerHTML = `<span style="color: #ff6b6b;">❌ Xatolik: Server bilan bog'lanishda muammo</span>`;
+            }
+        }
+        
+        // Saqlangan rasmlarni yuklash
+        async function loadSavedImages() {
+            const mainContainer = document.getElementById('mainContent');
+            const latestImageDiv = document.getElementById('latestImage');
+            const statusDiv = document.getElementById('status');
+            
+            try {
+                const response = await fetch(`${API_URL}/list-images`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    statusDiv.innerHTML = `✅ ${data.images.length} ta rasm`;
+                    
+                    // Rasmlarni ko'rsatish (yangi rasmlar yuqorida)
+                    if (data.images.length === 0) {
+                        mainContainer.innerHTML = '<div style="text-align: center; padding: 40px; color: white;">Hech qanday rasm topilmadi</div>';
+                        latestImageDiv.innerHTML = 'Rasm kelishi kutilmoqda...';
+                    } else {
+                        // Rasmlarni teskari tartibda ko'rsatish (yangi rasmlar birinchi)
+                        const sortedImages = data.images.reverse();
+                        
+                        // Eng yangi rasmini o'ng tomonda ko'rsatish
+                        const latestImage = sortedImages[0];
+                        latestImageDiv.innerHTML = `
+                            <img src="${API_URL}/images/${latestImage.filename}?t=${Date.now()}" 
+                                 alt="Latest" onclick="viewImage('${API_URL}/images/${latestImage.filename}')">
+                            <div style="margin-top: 10px; text-align: center; font-size: 12px;">
+                                ${latestImage.filename}
+                            </div>
+                        `;
+                        
+                        // Barcha rasmlarni asosiy qismda ko'rsatish
+                        mainContainer.innerHTML = sortedImages.map((image, index) => {
+                            const savedDate = new Date(image.saved_at);
+                            const dateStr = savedDate.toLocaleDateString('uz-UZ', { year: 'numeric', month: '2-digit', day: '2-digit' });
+                            const timeStr = savedDate.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+                            return `
+                                <div class="image-card">
+                                    <img src="${API_URL}/images/${image.filename}?t=${Date.now()}" alt="${image.filename}" 
+                                         onclick="viewImage('${API_URL}/images/${image.filename}')">
+                                    <div class="image-info">
+                                        <strong>${dateStr}</strong>
+                                        <small>${timeStr}</small>
+                                    </div>
+                                    <button class="analyze-btn" onclick="analyzeImage('${API_URL}/images/${image.filename}')">🔍 Taxlil qilish</button>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                } else {
+                    statusDiv.innerHTML = `<span style="color: #ff6b6b;">❌ ${data.message}</span>`;
+                }
+            } catch (error) {
+                console.error('Xatolik:', error);
+                statusDiv.innerHTML = `<span style="color: #ff6b6b;">❌ Xatolik: Server bilan bog'lanishda muammo</span>`;
+            }
+        }
+        
+        // Avtomatik rasm olish
+        function startAutoFetch() {
+            if (autoFetchInterval) {
+                clearInterval(autoFetchInterval);
+            }
+            
+            // Avval bir marta olib olish
+            fetchImage();
+            
+            // Har 5 soniyada takrorlash
+            autoFetchInterval = setInterval(() => {
+                fetchImage();
+            }, 5000); // 5000 ms = 5 soniya
+            
+            // Statusni ko'rsatish
+            document.getElementById('status').innerHTML = '🔄 Avtomatik yangilanish yoqildi (har 5 sekunda)';
+        }
+        
+        // Avtomatik olishni to'xtatish
+        function stopAutoFetch() {
+            if (autoFetchInterval) {
+                clearInterval(autoFetchInterval);
+                autoFetchInterval = null;
+                document.getElementById('status').innerHTML = '⏸️ Avtomatik yangilanish to\'xtatildi';
+            }
+        }
+        
+        // Rasmni katta ko'rinishda ochish
+        function viewImage(imageUrl) {
+            window.open(imageUrl, '_blank');
+        }
+        
+        // Rasmni taxlil qilish (hozircha yangi tabda ochish)
+        function analyzeImage(imageUrl) {
+            window.open(imageUrl, '_blank');
+        }
+        
+        // Barcha rasmlarni o'chirish
+        async function clearAllImages() {
+            const confirmClear = confirm('Haqiqatan ham barcha rasmlarni o\'chirmoqchimisiz? Bu amalni qaytarib bo\'lmaydi.');
+            
+            if (!confirmClear) {
+                return;
+            }
+            
+            const statusDiv = document.getElementById('status');
+            const mainContainer = document.getElementById('mainContent');
+            const latestImageDiv = document.getElementById('latestImage');
+            
+            try {
+                // Avtomatik yangilanishni to'xtatish
+                stopAutoFetch();
+                
+                statusDiv.innerHTML = '<div class="loading"></div> Rasmlar o\'chirilmoqda...';
+                
+                const response = await fetch(`${API_URL}/clear-images`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    statusDiv.innerHTML = `✅ ${data.message}`;
+                    // Sahifani to'liq yangilash
+                    mainContainer.innerHTML = '<div style="text-align: center; padding: 40px; color: white;">Hech qanday rasm topilmadi</div>';
+                    latestImageDiv.innerHTML = 'Rasm kelishi kutilmoqda...';
+                    
+                    // Darhol sahifani to'liq yangilash
+                    location.reload();
+                } else {
+                    statusDiv.innerHTML = `<span style="color: #ff6b6b;">❌ ${data.message}</span>`;
+                }
+            } catch (error) {
+                console.error('Xatolik:', error);
+                statusDiv.innerHTML = `<span style="color: #ff6b6b;">❌ Xatolik: Server bilan bog'lanishda muammo</span>`;
+            }
+        }
+        
+        // Sahifa yuklanganda rasmlarni yuklash
+        window.addEventListener('load', () => {
+            loadSavedImages();
+        });
+        
+        // Sahifa yopilganda avtomatik yangilanishni to'xtatish
+        window.addEventListener('beforeunload', () => {
+            stopAutoFetch();
+        });
+    </script>
+</body>
+</html>
